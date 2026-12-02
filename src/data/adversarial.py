@@ -66,30 +66,40 @@ def random_char_insertion(text: str, p: float = 0.1) -> str:
             word = word[:i] + char + word[i:]
         perturbed_words.append(word)
     return " ".join(perturbed_words)
+
+_synonym_cache: Dict[str, List[str]] = {}
+
 def synonym_replacement(text: str, p: float = 0.2, top_k: int = 5) -> str:
-    """Replaces words with semantic synonyms using spaCy word vectors."""
+    """Replaces words with semantic synonyms using cached spaCy vector lookups."""
     nlp = get_spacy_nlp()
     if nlp is None:
         return text
+
     words = text.split()
     perturbed_words = []
     for word in words:
-        if random.random() < p:
-            token = nlp(word)[0]
-            if token.has_vector:
-                similar_words = sorted(
-                    [
-                        (w.text, token.similarity(w))
-                        for w in nlp.vocab
-                        if w.has_vector and w.is_alpha and not w.is_stop and w.text != token.text and w.vector_norm > 0
-                    ],
-                    key=lambda item: item[1],
-                    reverse=True,
-                )
-                if similar_words:
-                    word = random.choice(similar_words[:top_k])[0]
+        if random.random() < p and word.isalpha():
+            key = word.lower()
+            if key not in _synonym_cache:
+                lexeme = nlp.vocab[key]
+                candidates: List[str] = []
+                if lexeme.has_vector and lexeme.vector_norm > 0:
+                    keys, _, _ = nlp.vocab.vectors.most_similar(
+                        lexeme.vector.reshape(1, -1), n=top_k + 10
+                    )
+                    for cand_key in keys[0]:
+                        cand = nlp.vocab.strings[cand_key]
+                        if cand.isalpha() and cand.lower() != key and not nlp.vocab[cand].is_stop:
+                            candidates.append(cand)
+                        if len(candidates) >= top_k:
+                            break
+                _synonym_cache[key] = candidates
+
+            if _synonym_cache[key]:
+                word = random.choice(_synonym_cache[key])
         perturbed_words.append(word)
     return " ".join(perturbed_words)
+
 def homophone_substitution(text: str, p: float = 0.2) -> str:
     """Substitutes sound-alike words (homophones) to test phonetic robustness."""
     words = text.split()

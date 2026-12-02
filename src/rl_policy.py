@@ -1,4 +1,6 @@
 import argparse
+import json
+import os
 from typing import Any, Dict
 from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 import torch
@@ -35,9 +37,10 @@ class PPOAgent:
         self.epsilon = epsilon
 
     def select_action(self, state: torch.Tensor):
-        logits = self.policy(state)
-        probs = F.softmax(logits, dim=-1)
-        action = torch.multinomial(probs, num_samples=1)
+        with torch.no_grad():
+            logits = self.policy(state)
+            probs = F.softmax(logits, dim=-1)
+            action = torch.multinomial(probs, num_samples=1)
         return action, probs.gather(1, action)
 
     def compute_loss(self, old_probs: torch.Tensor, new_probs: torch.Tensor, rewards: torch.Tensor) -> torch.Tensor:
@@ -220,4 +223,11 @@ if __name__ == "__main__":
         batch_size=cfg.training.batch_size,
         transform_prob=cfg.adversarial.transform_prob,
     )
-    evaluate_rl_classifier(model, agent.policy, adv_test_dataloader, device)
+    
+    rl_metrics = evaluate_rl_classifier(model, agent.policy, adv_test_dataloader, device)
+
+    rl_report_path = os.path.join(cfg.paths.results, "rl_evaluation_report.json")
+    os.makedirs(os.path.dirname(rl_report_path), exist_ok=True)
+    with open(rl_report_path, "w", encoding="utf-8") as f:
+        json.dump(rl_metrics, f, indent=4)
+    print(f"RL evaluation report saved to {rl_report_path}")
