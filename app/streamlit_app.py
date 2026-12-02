@@ -4,7 +4,7 @@ import sys
 from pathlib import Path
 import streamlit as st
 import torch
-import torch.nn.functional as f
+import torch.nn.functional as F
 from transformers import RobertaTokenizer
 
 sys.path.append(str(Path(__file__).resolve().parent.parent / "src"))
