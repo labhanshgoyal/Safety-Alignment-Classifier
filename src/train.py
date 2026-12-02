@@ -1,4 +1,6 @@
 import argparse
+import json
+import os
 from typing import Dict, List, Optional
 import torch
 import torch.nn as nn
@@ -186,3 +188,8 @@ if __name__ == "__main__":
     )
 
     save_model(model, model_path)
+    history_path = os.path.join(cfg.paths.results, "training_history.json")
+    os.makedirs(os.path.dirname(history_path), exist_ok=True)
+    with open(history_path, "w", encoding="utf-8") as f:
+        json.dump(history, f, indent=4)
+    print(f"Training history saved to {history_path}")

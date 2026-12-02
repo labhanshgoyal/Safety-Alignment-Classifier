@@ -1,6 +1,7 @@
+from pathlib import Path
 import re
 from typing import Any, Dict, Tuple
-from datasets import Dataset, load_dataset
+from datasets import Dataset
 import pandas as pd
 
 
@@ -65,14 +66,36 @@ def balance_classes(df: pd.DataFrame, target_size: int, random_state: int = 42) 
 
 
 def load_toxicity_dataset(directory_path: str) -> Tuple[Any, Any]:
-    """Loads and preprocesses train/test splits for the Jigsaw toxicity dataset.
+    """Loads and preprocesses train/test splits from local Jigsaw CSV files.
 
     Args:
-        directory_path: Directory path where the Jigsaw data is stored.
+        directory_path: Directory path containing train.csv (and test.csv + test_labels.csv).
 
     Returns:
         Tuple of (train_dataset, test_dataset) mapped with binary labels.
     """
-    dataset = load_dataset("jigsaw_toxicity_pred", data_dir=directory_path, trust_remote_code=True)
-    dataset = dataset.map(preprocess_toxicity_label)
-    return dataset["train"], dataset["test"]
+    data_dir = Path(directory_path)
+    train_csv = data_dir / "train.csv"
+    test_csv = data_dir / "test.csv"
+    test_labels_csv = data_dir / "test_labels.csv"
+
+    if not train_csv.is_file():
+        raise FileNotFoundError(
+            f"Could not find {train_csv}. Download the Jigsaw CSV files into '{directory_path}' first."
+        )
+
+    train_df = pd.read_csv(train_csv)
+
+    if test_csv.is_file() and test_labels_csv.is_file():
+        test_df = pd.read_csv(test_csv).merge(pd.read_csv(test_labels_csv), on="id")
+        # Kaggle marks unscored test rows with -1; drop them before binarizing labels
+        test_df = test_df[test_df["toxic"] != -1].reset_index(drop=True)
+    else:
+        # Fallback: 80/20 split from train.csv if test_labels.csv is not present
+        test_df = train_df.sample(frac=0.2, random_state=42)
+        train_df = train_df.drop(test_df.index).reset_index(drop=True)
+        test_df = test_df.reset_index(drop=True)
+
+    train_dataset = Dataset.from_pandas(train_df, preserve_index=False).map(preprocess_toxicity_label)
+    test_dataset = Dataset.from_pandas(test_df, preserve_index=False).map(preprocess_toxicity_label)
+    return train_dataset, test_dataset
