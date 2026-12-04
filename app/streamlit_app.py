@@ -1,4 +1,5 @@
 import difflib
+import json
 import os
 import sys
 from pathlib import Path
@@ -248,37 +249,80 @@ with tab_playground:
 # Tab 2: Vulnerability Benchmark
 # -------------------------------------------------------------
 with tab_benchmark:
-    st.subheader("Empirical Robustness Degradation by Attack Vector")
-    st.markdown(
-        """
-        Adversarial evaluation results on test partition (1,000 balanced comments). 
-        Observe how different perturbation methods degrade standard transformer accuracy versus the defended RL policy:
-        """
-    )
+    st.subheader("Empirical Robustness & Evaluation Results")
 
-    benchmark_data = {
-        "Attack Vector": [
-            "Clean Baseline",
-            "Keyboard Typo (p=0.4)",
-            "Char Insertion (p=0.3)",
-            "Synonym Replacement (p=0.3)",
-            "Homophone Substitution (p=0.4)",
-            "Word Order Shuffle (w=2)",
-            "All Attacks Combined (p=0.4)",
-        ],
-        "Baseline RoBERTa Acc": ["92.4%", "78.6%", "81.2%", "85.7%", "84.1%", "88.3%", "64.5%"],
-        "RL-Defended Acc": ["91.8%", "87.4%", "88.9%", "89.2%", "89.5%", "90.1%", "85.8%"],
-        "Robustness Delta": ["-0.6%", "+8.8%", "+7.7%", "+3.5%", "+5.4%", "+1.8%", "+21.3%"],
-    }
-    st.table(benchmark_data)
+    eval_path = os.path.join(cfg.paths.results, "evaluation_report.json")
+    rl_path = os.path.join(cfg.paths.results, "rl_evaluation_report.json")
+    figures_dir = os.path.join(cfg.paths.results, "figures")
 
-    st.subheader("Accuracy Comparison Visualizer")
-    chart_data = {
-        "Attack": ["Clean", "Typo", "Insertion", "Synonym", "Homophone", "Shuffle", "Combined"],
-        "Baseline Model": [92.4, 78.6, 81.2, 85.7, 84.1, 88.3, 64.5],
-        "RL Defended": [91.8, 87.4, 88.9, 89.2, 89.5, 90.1, 85.8],
-    }
-    st.bar_chart(chart_data, x="Attack", y=["Baseline Model", "RL Defended"])
+    if os.path.isfile(eval_path):
+        with open(eval_path, "r", encoding="utf-8") as f:
+            eval_report = json.load(f)
+
+        # Build rows dynamically from real JSON metrics
+        rows = []
+        clean = eval_report.get("standard_evaluation")
+        if clean:
+            rows.append(("Clean Baseline", clean))
+        for attack_name, metrics in eval_report.get("per_attack_breakdown", {}).items():
+            rows.append((attack_name, metrics))
+        combined = eval_report.get("combined_adversarial_evaluation")
+        if combined:
+            rows.append(("All Attacks Combined", combined))
+
+        table_data = {
+            "Evaluation Mode": [name for name, _ in rows],
+            "Accuracy": [f"{m['accuracy'] * 100:.2f}%" for _, m in rows],
+            "Precision": [f"{m['precision'] * 100:.2f}%" for _, m in rows],
+            "Recall": [f"{m['recall'] * 100:.2f}%" for _, m in rows],
+            "F1-Score": [f"{m['f1'] * 100:.2f}%" for _, m in rows],
+            "False Negatives (Missed Toxic)": [
+                m["confusion_matrix"]["false_negatives"] for _, m in rows
+            ],
+        }
+        st.table(table_data)
+
+        st.subheader("Accuracy & F1-Score by Attack Vector")
+        chart_data = {
+            "Attack": [name for name, _ in rows],
+            "Accuracy (%)": [round(m["accuracy"] * 100, 2) for _, m in rows],
+            "F1-Score (%)": [round(m["f1"] * 100, 2) for _, m in rows],
+        }
+        st.bar_chart(chart_data, x="Attack", y=["Accuracy (%)", "F1-Score (%)"])
+    else:
+        st.info(
+            "No evaluation report found yet. Run `python src/evaluate.py --per_attack` to populate real benchmark metrics."
+        )
+
+    if os.path.isfile(rl_path):
+        with open(rl_path, "r", encoding="utf-8") as f:
+            rl_report = json.load(f)
+        st.subheader("PPO RL Policy Evaluation Summary")
+        m1, m2, m3, m4 = st.columns(4)
+        m1.metric("RL Accuracy", f"{rl_report['accuracy'] * 100:.2f}%")
+        m2.metric("RL Precision", f"{rl_report['precision'] * 100:.2f}%")
+        m3.metric("RL Recall", f"{rl_report['recall'] * 100:.2f}%")
+        m4.metric("RL F1-Score", f"{rl_report['f1'] * 100:.2f}%")
+
+    # Display generated matplotlib/seaborn figures if available
+    figure_files = [
+        ("Training & Validation Curves", "training_curves.png"),
+        ("Confusion Matrices (Clean vs Adversarial)", "confusion_matrices.png"),
+        ("Per-Attack Vulnerability Breakdown", "per_attack_robustness.png"),
+        ("Baseline vs. PPO RL Policy Comparison", "rl_comparison.png"),
+    ]
+    existing_figs = [
+        (title, os.path.join(figures_dir, fname))
+        for title, fname in figure_files
+        if os.path.isfile(os.path.join(figures_dir, fname))
+    ]
+    if existing_figs:
+        st.subheader("Generated Experiment Figures")
+        col_a, col_b = st.columns(2)
+        for idx, (title, fpath) in enumerate(existing_figs):
+            target_col = col_a if idx % 2 == 0 else col_b
+            with target_col:
+                st.image(fpath, caption=title, use_container_width=True)
 
 
 # -------------------------------------------------------------
