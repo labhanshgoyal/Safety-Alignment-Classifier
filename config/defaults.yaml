@@ -1,6 +1,6 @@
 data:
   directory: "./jigsaw_toxicity_data"
-  train_size: 5000
+  train_size: 16000
   test_size: 1000
   class_balancing: true
   max_seq_length: 256

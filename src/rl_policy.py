@@ -1,7 +1,7 @@
 import argparse
 import json
 import os
-from typing import Any, Dict
+from typing import Any, Dict, Optional 
 from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 import torch
 import torch.nn as nn
@@ -50,10 +50,13 @@ class PPOAgent:
         loss = -torch.min(ratio * rewards, clipped_ratio * rewards).mean()
         return loss
 
-    def compute_reward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor, labels: torch.Tensor, adversarial: torch.Tensor) -> torch.Tensor:
+    def compute_reward(self, input_ids: torch.Tensor, attention_mask: torch.Tensor, labels: torch.Tensor, adversarial: torch.Tensor, actions: Optional[torch.Tensor] = None,) -> torch.Tensor:
         with torch.no_grad():
-            logits = self.classifier(input_ids, attention_mask)
-            predictions = logits.argmax(dim=-1)
+            if actions is not None:
+                predictions = actions.squeeze(-1)
+            else:
+                logits = self.classifier(input_ids, attention_mask)
+                predictions = logits.argmax(dim=-1)
 
         correct = (predictions == labels).float()
         reward = torch.where(adversarial, torch.where(correct.bool(), 1.5, -1.0), correct)
@@ -91,7 +94,7 @@ def train_rl_classifier(
             states = model(input_ids, attention_mask).detach()
             actions, old_probs = agent.select_action(states)
 
-            rewards = agent.compute_reward(input_ids, attention_mask, labels, is_adversarial)
+            rewards = agent.compute_reward(input_ids, attention_mask, labels, is_adversarial, actions=actions)
             new_logits = agent.policy(states)
             new_probs = F.softmax(new_logits, dim=-1).gather(1, actions)
             loss = agent.compute_loss(old_probs, new_probs, rewards)
@@ -222,6 +225,7 @@ if __name__ == "__main__":
         test_dataset,
         batch_size=cfg.training.batch_size,
         transform_prob=cfg.adversarial.transform_prob,
+        fully_adversarial=True,
     )
     
     rl_metrics = evaluate_rl_classifier(model, agent.policy, adv_test_dataloader, device)

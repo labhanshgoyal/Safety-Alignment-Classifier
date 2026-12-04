@@ -81,7 +81,8 @@ class AdversarialTextDataset(TorchDataset):
     def __getitem__(self, idx: int) -> Dict[str, Any]:
         item_data = self.original_dataset[idx]
         text = item_data.get("text", item_data.get("comment_text", ""))
-        label = torch.tensor(item_data["label"], dtype=torch.long)
+        raw_label = item_data["label"]
+        label = raw_label.clone().detach().long() if isinstance(raw_label, torch.Tensor) else torch.tensor(raw_label, dtype=torch.long)
 
         prob = float(self.transform_prob[idx].item())
         if prob > 0:
