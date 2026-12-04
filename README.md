@@ -1,5 +1,7 @@
 # 🛡️ Safety Alignment Classifier — Adversarially Robust Toxicity Detection
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit%20App-FF4B4B?logo=streamlit&logoColor=white)](https://safety-alignment-classifier.streamlit.app/)
+
 An end-to-end NLP safety classification system combining a **fine-tuned RoBERTa classifier**, a **6-vector adversarial text perturbation engine**, a **Proximal Policy Optimization (PPO) reinforcement learning policy network**, and an **interactive Streamlit dashboard**.
 
 ---
@@ -96,7 +98,7 @@ python -m spacy download en_core_web_md
 
 ### 2. Launch the Interactive Streamlit Dashboard
 
-You can launch the UI immediately (uses Demo Mode automatically if trained weights are not present yet, or live PyTorch inference once trained):
+Try the hosted app live at **[safety-alignment-classifier-hbtxhshtws4qex8kschmt7.streamlit.app](https://safety-alignment-classifier-hbtxhshtws4qex8kschmt7.streamlit.app/)**, or run it locally (uses Demo Mode automatically if trained weights are not present yet, or live PyTorch inference once trained):
 
 ```bash
 streamlit run app/streamlit_app.py
@@ -150,6 +152,8 @@ Safety-Alignment-Classifier/
 │   └── defaults.yaml                # Centralized YAML hyperparameters & paths
 ├── docs/
 │   ├── figures/                     # Tracked experiment charts for documentation
+│   ├── evaluation_report.json       # Saved baseline & per-attack benchmark metrics
+│   ├── rl_evaluation_report.json    # Saved PPO RL adversarial evaluation metrics
 │   ├── DESIGN.md                    # System design documentation
 │   ├── FLOW.md                      # Pipeline & inference data flow diagrams
 │   ├── IMPLEMENTATION_PLAN.md       # Multi-phase engineering roadmap
@@ -178,5 +182,12 @@ Safety-Alignment-Classifier/
 │   ├── test_model.py                # Model forward shape, save/load & DataParallel prefix tests
 │   ├── test_preprocessing.py        # Text cleaning, balancing & CSV loader tests
 │   └── test_rl.py                   # PolicyNetwork & PPO reward/gradient tests
+├── app.py                           # Cloud deployment entrypoint wrapper
 └── requirements.txt
 ```
+
+---
+
+## 📄 License
+
+This project is licensed under the terms of the [LICENSE](LICENSE) file.
