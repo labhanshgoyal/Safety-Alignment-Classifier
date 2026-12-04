@@ -1,0 +1,95 @@
+{
+    "standard_evaluation": {
+        "accuracy": 0.895,
+        "precision": 0.8434782608695652,
+        "recall": 0.97,
+        "f1": 0.9023255813953488,
+        "confusion_matrix": {
+            "true_negatives": 410,
+            "false_positives": 90,
+            "false_negatives": 15,
+            "true_positives": 485
+        },
+        "total_samples": 1000
+    },
+    "combined_adversarial_evaluation": {
+        "accuracy": 0.847,
+        "precision": 0.7896494156928213,
+        "recall": 0.946,
+        "f1": 0.8607825295723385,
+        "confusion_matrix": {
+            "true_negatives": 374,
+            "false_positives": 126,
+            "false_negatives": 27,
+            "true_positives": 473
+        },
+        "total_samples": 1000
+    },
+    "per_attack_breakdown": {
+        "Keyboard Typo": {
+            "accuracy": 0.871,
+            "precision": 0.8260105448154658,
+            "recall": 0.94,
+            "f1": 0.8793264733395697,
+            "confusion_matrix": {
+                "true_negatives": 401,
+                "false_positives": 99,
+                "false_negatives": 30,
+                "true_positives": 470
+            },
+            "total_samples": 1000
+        },
+        "Char Insertion": {
+            "accuracy": 0.861,
+            "precision": 0.8161120840630472,
+            "recall": 0.932,
+            "f1": 0.8702147525676938,
+            "confusion_matrix": {
+                "true_negatives": 395,
+                "false_positives": 105,
+                "false_negatives": 34,
+                "true_positives": 466
+            },
+            "total_samples": 1000
+        },
+        "Synonym Replace": {
+            "accuracy": 0.856,
+            "precision": 0.8079584775086506,
+            "recall": 0.934,
+            "f1": 0.8664192949907236,
+            "confusion_matrix": {
+                "true_negatives": 389,
+                "false_positives": 111,
+                "false_negatives": 33,
+                "true_positives": 467
+            },
+            "total_samples": 1000
+        },
+        "Homophone Sub": {
+            "accuracy": 0.896,
+            "precision": 0.8449477351916377,
+            "recall": 0.97,
+            "f1": 0.9031657355679702,
+            "confusion_matrix": {
+                "true_negatives": 411,
+                "false_positives": 89,
+                "false_negatives": 15,
+                "true_positives": 485
+            },
+            "total_samples": 1000
+        },
+        "Word Shuffle": {
+            "accuracy": 0.888,
+            "precision": 0.8333333333333334,
+            "recall": 0.97,
+            "f1": 0.8964879852125693,
+            "confusion_matrix": {
+                "true_negatives": 403,
+                "false_positives": 97,
+                "false_negatives": 15,
+                "true_positives": 485
+            },
+            "total_samples": 1000
+        }
+    }
+}

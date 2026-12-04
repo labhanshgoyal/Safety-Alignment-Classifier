@@ -29,30 +29,49 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
+def _resolve_weight_path(local_path: str, filename: str) -> str:
+    """Returns local weight path if present, or downloads from HF Hub if HF_MODEL_REPO is set."""
+    if os.path.exists(local_path):
+        return local_path
+
+    hf_repo = os.getenv("HF_MODEL_REPO", "").strip()
+    if hf_repo:
+        try:
+            from huggingface_hub import hf_hub_download
+            return hf_hub_download(repo_id=hf_repo, filename=filename)
+        except Exception as e:
+            st.warning(f"Could not download {filename} from HuggingFace Hub ({hf_repo}): {e}")
+    return local_path
+
+
 @st.cache_resource
 def load_models_cached(cfg: AppConfig):
     """Loads tokenizer, base classifier, and RL policy with caching."""
-    tokenizer = RobertaTokenizer.from_pretrained(cfg.model.name)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+    tokenizer = None
     classifier = None
     policy = None
 
-    if os.path.exists(cfg.paths.classifier_model):
+    classifier_path = _resolve_weight_path(cfg.paths.classifier_model, "classifier.pt")
+    policy_path = _resolve_weight_path(cfg.paths.policy_model, "policy.pt")
+
+    if os.path.exists(classifier_path):
         try:
-            classifier = load_model(cfg.paths.classifier_model, device=device)
+            tokenizer = RobertaTokenizer.from_pretrained(cfg.model.name)
+            classifier = load_model(classifier_path, device=device)
             classifier.eval()
         except Exception as e:
             st.warning(f"Could not load classifier weights: {e}")
 
-    if os.path.exists(cfg.paths.policy_model):
+    if os.path.exists(policy_path):
         try:
             policy = PolicyNetwork(
                 input_dim=cfg.model.num_classes,
                 hidden_dim=cfg.rl.policy_hidden_dim,
                 num_classes=cfg.model.num_classes,
             ).to(device)
-            state_dict = torch.load(cfg.paths.policy_model, map_location=device, weights_only=True)
+            state_dict = torch.load(policy_path, map_location=device, weights_only=True)
             cleaned = {k.replace("module.", ""): v for k, v in state_dict.items()}
             policy.load_state_dict(cleaned)
             policy.eval()
@@ -252,8 +271,16 @@ with tab_benchmark:
     st.subheader("Empirical Robustness & Evaluation Results")
 
     eval_path = os.path.join(cfg.paths.results, "evaluation_report.json")
+    if not os.path.isfile(eval_path):
+        eval_path = os.path.join("docs", "evaluation_report.json")
+
     rl_path = os.path.join(cfg.paths.results, "rl_evaluation_report.json")
+    if not os.path.isfile(rl_path):
+        rl_path = os.path.join("docs", "rl_evaluation_report.json")
+
     figures_dir = os.path.join(cfg.paths.results, "figures")
+    if not os.path.isdir(figures_dir):
+        figures_dir = os.path.join("docs", "figures")
 
     if os.path.isfile(eval_path):
         with open(eval_path, "r", encoding="utf-8") as f:
